@@ -52,6 +52,11 @@ that consumer ref and contain a terminal-retirement reference.
 
 ## Active and compatibility surfaces
 
+Use the [external critique profile contract](docs/external-critique-profile.md)
+and [local profile template](docs/external-critique-profile-template.md) for
+current owner selections. The July capability documents retain their original
+configuration for compatibility readers.
+
 [`docs/live-capability-inventory.md`](docs/live-capability-inventory.md) is the
 single human-readable active-export and retired-name-successor inventory.
 Compatibility-only documents, templates, schemas, and samples stay at their

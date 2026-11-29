@@ -17,6 +17,8 @@ non-overlapping, and every row must have verified owner evidence.
 | `AGENTS.md` | compact bootloader | `README.md::AGENTS.md` | - | - | - |
 | `README.md` | package entrypoint | `AGENTS.md::repo-agent-core` | - | - | - |
 | `docs/live-capability-inventory.md` | owner-manifest | `AGENTS.md::docs/live-capability-inventory.md` | - | - | - |
+| `docs/external-critique-profile.md` | portable owner-selected critique profile | `README.md::docs/external-critique-profile.md` | - | - | - |
+| `docs/external-critique-profile-template.md` | local critique profile template | `README.md::docs/external-critique-profile-template.md` | - | - | - |
 | `.github/workflows/ci.yml` | native CI | `README.md::.github/workflows/ci.yml` | - | - | - |
 | `Makefile` | native command surface | `.github/workflows/ci.yml::make test` | - | - | - |
 | `.agents/skills/reviewing-code-locally/SKILL.md` | portable review skill | `AGENTS.md::reviewing-code-locally` | - | - | - |
