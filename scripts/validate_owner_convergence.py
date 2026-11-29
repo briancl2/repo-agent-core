@@ -16,6 +16,7 @@ from pathlib import Path
 INVENTORY_PATH = "docs/live-capability-inventory.md"
 ACTIVE_AUTHORITY = ("AGENTS.md", "README.md")
 CALLER_LABELS = ("auditor", "advisor", "optimizer")
+RATIFIED_CONSTITUTION_BLOB = "b92525a90d8f278c9a5ce835543ba58fda05ae04"
 # Exact-copy exports remain byte-identical to the rollback base. The fleet audit
 # is Core-owned behavior and is covered by owner evidence plus focused tests.
 PRESERVED_FLOOR_EXPORTS = ("scripts/validate-floor-receipt.sh",)
@@ -450,8 +451,9 @@ def validate_base_delta(
 
     if "CONSTITUTION.md" not in base or "CONSTITUTION.md" not in index:
         raise ConvergenceError("constitution missing from base or cached index")
-    if base["CONSTITUTION.md"] != index["CONSTITUTION.md"].sha:
-        raise ConvergenceError("CONSTITUTION.md bytes changed from rollback base")
+    constitution = index["CONSTITUTION.md"]
+    if constitution.mode != "100644" or constitution.sha != RATIFIED_CONSTITUTION_BLOB:
+        raise ConvergenceError("CONSTITUTION.md does not match the ratified shared floor")
 
     schemas = [
         path

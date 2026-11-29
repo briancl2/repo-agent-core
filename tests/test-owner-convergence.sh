@@ -45,6 +45,7 @@ git -C "$REPO" add .
 git -C "$REPO" commit -qm "base"
 
 BASE="$(git -C "$REPO" rev-parse HEAD)"
+cp "$ROOT/CONSTITUTION.md" "$REPO/CONSTITUTION.md"
 rm "$REPO/removed-a.txt" "$REPO/removed-b.txt" "$REPO/compat/retired.md"
 printf '%s\n' \
   '# Owner package inventory' \
@@ -1806,6 +1807,9 @@ printf '%s\n' 'changed shared floor bytes' >> "$REPO/CONSTITUTION.md"
 git -C "$REPO" add CONSTITUTION.md
 expect_fail "changed Constitution bytes still fail closed" "${VALIDATE[@]}"
 git -C "$REPO" restore --source="$BASE" --staged --worktree CONSTITUTION.md
+expect_fail "unchanged unratified Constitution bytes fail closed" "${VALIDATE[@]}"
+cp "$ROOT/CONSTITUTION.md" "$REPO/CONSTITUTION.md"
+git -C "$REPO" add CONSTITUTION.md
 
 printf '%s\n' 'changed retained contract bytes' >> "$REPO/compat/keep.md"
 git -C "$REPO" add compat/keep.md
