@@ -19,7 +19,19 @@ help:
 	@echo "                        Usage: make install-hooks TARGET=~/repos/my-repo"
 
 review:
-	@bash .agents/skills/reviewing-code-locally/scripts/local_review.sh
+	@set -e; \
+	package=$$(git --no-replace-objects rev-parse --show-toplevel); \
+	base=$$(git --no-replace-objects rev-parse --verify HEAD); \
+	scripts=.agents/skills/reviewing-code-locally/scripts; \
+	if [ "$$base" = 047560893aa8ad85dc82754f50b500d7d1e8b78f ]; then \
+		launcher=c143948d33616e4e5fbd76380937c16c06aff3a3; \
+	elif git --no-replace-objects cat-file -e "$$base:$$scripts/indexed_review.py"; then \
+		launcher="$$base:.agents/skills/reviewing-code-locally/scripts/local_review.sh"; \
+	else \
+		echo "First adoption requires the published Core reviewer outside the candidate" >&2; exit 1; \
+	fi; \
+	program=$$(git --no-replace-objects cat-file blob "$$launcher"); \
+	bash -c "$$program" -- "$$package" "$$base"
 
 test:
 	@echo "=== Running core test suite ==="

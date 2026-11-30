@@ -1,80 +1,23 @@
-#!/bin/bash
-# local_review.sh — Review staged git changes via Copilot CLI
-#
-# Usage: bash .agents/skills/reviewing-code-locally/scripts/local_review.sh
-#   or:  make review
-#
-# Reads staged diff, gathers full file context, substitutes into the review
-# prompt template, and passes to copilot -p for review.
-
+#!/usr/bin/env bash
 set -euo pipefail
-
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-SKILL_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-PROMPT_TEMPLATE="$SKILL_DIR/references/review-prompt.md"
-
-# Verify prompt template exists
-if [ ! -f "$PROMPT_TEMPLATE" ]; then
-    echo "ERROR: Review prompt template not found at $PROMPT_TEMPLATE"
+# The Make recipe supplies the package root when it executes this committed
+# launcher. An external adopter can also invoke it from a published Core checkout.
+package="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd -P)}"
+package_git() {
+    env -i PATH="$PATH" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null \
+        git --no-replace-objects -C "$package" "$@"
+}
+edition="${2:-$(package_git rev-parse --verify HEAD)}"
+if ! [[ "$edition" =~ ^([[:xdigit:]]{40}|[[:xdigit:]]{64})$ ]]; then
+    echo "Select an immutable Core package revision" >&2
     exit 1
 fi
-
-# Get staged diff
-DIFF=$(git diff --cached)
-
-if [ -z "$DIFF" ]; then
-    echo "Nothing staged. Run 'git add <files>' first."
-    exit 1
+runner=".agents/skills/reviewing-code-locally/scripts/indexed_review.py"
+if [[ "$edition" == 047560893aa8ad85dc82754f50b500d7d1e8b78f ]]; then
+    # This first Core adoption has no committed Codex runner. Its independently
+    # reviewed bootstrap bytes are pinned here and must exist in the object store.
+    source=38a39449e622fbfc5237e567a5b7b868822a27f5
+else
+    source="$edition:$runner"
 fi
-
-# Gather full file context for each changed file (up to 500 lines each)
-FILE_CONTEXT=""
-while IFS= read -r file; do
-    if [ -f "$file" ]; then
-        LINES=$(wc -l < "$file" | tr -d ' ')
-        if [ "$LINES" -le 500 ]; then
-            FILE_CONTEXT="${FILE_CONTEXT}
-
-### ${file}
-
-\`\`\`
-$(cat "$file")
-\`\`\`
-"
-        else
-            FILE_CONTEXT="${FILE_CONTEXT}
-
-### ${file} (${LINES} lines — skipped, exceeds 500-line limit)
-"
-        fi
-    fi
-done < <(git diff --cached --name-only)
-
-# Build the prompt by reading template and replacing placeholders
-# We split the template at the placeholders and concatenate with actual content
-PROMPT_BEFORE_DIFF=$(sed -n '1,/{{DIFF}}/p' "$PROMPT_TEMPLATE" | sed '$d')
-PROMPT_BETWEEN=$(sed -n '/{{DIFF}}/,/{{FILE_CONTEXT}}/p' "$PROMPT_TEMPLATE" | sed '1d;$d')
-PROMPT_AFTER=$(sed -n '/{{FILE_CONTEXT}}/,$p' "$PROMPT_TEMPLATE" | sed '1d')
-
-PROMPT="${PROMPT_BEFORE_DIFF}
-${DIFF}
-${PROMPT_BETWEEN}
-${FILE_CONTEXT}
-${PROMPT_AFTER}"
-
-# Check prompt size (macOS ARG_MAX is ~1MB)
-PROMPT_SIZE=${#PROMPT}
-if [ "$PROMPT_SIZE" -gt 500000 ]; then
-    echo "WARNING: Prompt is ${PROMPT_SIZE} bytes (>500KB). May exceed ARG_MAX."
-    echo "Consider staging fewer files or reviewing in batches."
-    exit 1
-fi
-
-# Run review
-echo "Reviewing $(git diff --cached --name-only | wc -l | tr -d ' ') staged file(s)..."
-echo ""
-
-copilot -p "$PROMPT" --no-color -s 2>&1
-
-echo ""
-echo "Review complete."
+package_git cat-file blob "$source" | python3 -I -B - "$package" "$edition"
